@@ -8,7 +8,8 @@
 {
   "required": true,
   "package": "${package}.mixin",
-  "compatibilityLevel": "JAVA_17",
+  "refmap": "${modid}.refmap.json",
+  "compatibilityLevel": "JAVA_21",
   "mixins": [
 	<#list mixins as mixin>"${mixin}"<#sep>,</#list>
   ],

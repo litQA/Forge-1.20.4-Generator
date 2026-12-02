@@ -1,37 +1,39 @@
 plugins {
     id 'eclipse'
-    id 'net.minecraftforge.gradle' version '6.0.54'
+    id 'net.minecraftforge.gradle' version '7.0.40'
+    id 'net.minecraftforge.renamer' version '1.1.2'
 }
 
 version = '1.0'
 group = '${package}'
 base.archivesName = 'modid'
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
 
 minecraft {
     mappings channel: 'official', version: '${generator.getGeneratorMinecraftVersion()}'
 
-    copyIdeResources = true
-
     runs {
-        client {
+        register('client') {
             def mcreatorJvmOptions = System.getenv('MCREATOR_JVM_OPTIONS')
             if (mcreatorJvmOptions) {
-                mcreatorJvmOptions.split("\\s+").findAll { it.trim() }.each { arg ->
-                    jvmArg(arg)
-                }
+                jvmArgs(mcreatorJvmOptions.split("\\s+").findAll { it.trim() })
             }
         }
 
-        server {
+        register('server') {
         }
 
         configureEach {
-            workingDirectory project.file('run')
+            workingDir = layout.projectDirectory.dir('run')
             args '--mixin.config', '${modid}.mixins.json'
-            property 'forge.logging.markers', 'REGISTRIES'
-            property 'forge.logging.console.level', 'debug'
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            systemProperty 'forge.logging.console.level', 'debug'
 
             mods {
                 "${modid}" {
@@ -42,41 +44,42 @@ minecraft {
     }
 }
 
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:${generator.getGeneratorMinecraftVersion()}-${generator.getGeneratorBuildFileVersion()}")
+    annotationProcessor 'org.spongepowered:mixin:0.8.5'
+}
+
 configurations {
     annotationProcessor.extendsFrom compileClasspath
 }
 
-dependencies {
-    minecraft "net.minecraftforge:forge:${generator.getGeneratorMinecraftVersion()}-${generator.getGeneratorBuildFileVersion()}"
-    annotationProcessor 'org.spongepowered:mixin:0.8.5'
+renamer.mappings.from minecraft.dependency.toSrgFile
+
+renamer.enableMixinRefmaps {
+    config "${modid}.mixins.json"
+    refMap = "${modid}.refmap.json"
 }
 
-sourceSets.main.resources.srcDir(layout.buildDirectory.dir("generated/refmap"))
-
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
-    options.compilerArgs += [
-        '-AoutRefMapFile=' + layout.buildDirectory.file("generated/refmap/${modid}.refmap.json").get().asFile.absolutePath,
-        '-AdefaultObfuscationEnv=searge',
-        '-AmappingTypes=tsrg',
-        '-AreobfTsrgFile=' + layout.buildDirectory.file("createMcpToSrg/output.tsrg").get().asFile.absolutePath
-    ]
+renamer.classes(tasks.named('jar', Jar)) {
+    archiveClassifier = 'srg'
+    mappings renamer.mixin.generatedMappings
 }
 
-compileJava.dependsOn 'createMcpToSrg'
-processResources.dependsOn compileJava
-
-sourceSets.each {
-    def dir = layout.buildDirectory.dir("sourceSets/" + it.name)
-    it.output.resourcesDir = dir
-    it.java.destinationDirectory = dir
+tasks.named('build') {
+    dependsOn 'renameJar'
 }
 
 jar {
     manifest {
-        attributes 'MixinConfigs': '${modid}.mixins.refmap.json'
+        attributes 'MixinConfigs': '${modid}.mixins.json'
     }
-    finalizedBy 'reobfJar'
 }
 
 apply from: 'mcreator.gradle'

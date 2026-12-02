@@ -15,7 +15,7 @@ java_models:
 gradle:
   run_client: runClient
   run_server: runServer
-  export_file: "build/libs/modid-1.0.jar"
+  export_file: "build/libs/modid-1.0-srg.jar"
 
 import_formatter:
   duplicates_whitelist:
@@ -110,9 +110,6 @@ base_templates:
   - template: modbase/mixin.json.ftl
     writer: json
     name: "@RESROOT/@modid.mixins.json"
-  - template: modbase/mixin_refmap.json.ftl
-    writer: json
-    name: "@RESROOT/@modid.mixins.refmap.json"
   - template: elementinits/dispensebehaviors.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameDispenseBehaviors.java"
     condition_any:
