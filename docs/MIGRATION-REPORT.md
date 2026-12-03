@@ -6,13 +6,13 @@ This report documents the MCreator 2026.3 stable upgrade of the Forge 1.20.4
 generator.
 
 - Target plugin: `generator-forge-1.20.4`
-- Plugin version: `2026.3-1.0.2.16-beta`
+- Plugin version: `2026.3-1.0.3.23-beta`
 - Target MCreator: 2026.3.48716
 - Supported MCreator range: `202600348716` through `202600399999`
 - Minecraft: 1.20.4
 - Forge: 49.2.13
 - Generated workspace: ForgeGradle 7.0.40, Gradle 9.9.2, Java 25 toolchain,
-  Java 21 output
+  Java 17 output
 - Plugin build: Gradle 9.9.2, Java 25
 
 The migration keeps one discoverable generator, `forge-1.20.4`. The private
@@ -23,15 +23,17 @@ data only; it has no `generator.yaml` and is not exposed as a second generator.
 
 Forge 1.20.4 uses SRG names at runtime, while ForgeGradle 7 develops against
 official Mojang names. The generated workspace therefore applies
-`net.minecraftforge.renamer` 1.1.2 to the jar task and exports the
-`-srg`-classified artifact. The renamer also generates the production Mixin
-refmap from the single `modid.mixins.json` configuration.
+`net.minecraftforge.renamer` 1.1.2 to the jar task. The renamer writes its
+reobfuscated output as `modid-1.0.jar`; the regular development jar is
+`modid-1.0-dev.jar`. The renamer also generates the production Mixin refmap
+from the single `modid.mixins.json` configuration.
 
 ForgeGradle 6 rejects Gradle 9.x. The data standard requires Gradle 9.9.2 for
 generated workspaces, so the workspace builds with ForgeGradle 7.0.40
-instead of ForgeGradle 6.0.54. Java 25 is the toolchain;
-`options.release = 21` produces class files compatible with the Java 21
-runtime used by Minecraft 1.20.4.
+instead of ForgeGradle 6.0.54. Java 25 is the toolchain. Output is Java 17
+bytecode because Forge 49.2.13 runs on Java 17 and bundles Mixin 0.8.5,
+which has no `JAVA_21` compatibility level. The data table's Java 21 output
+target is not usable with this Forge/Mixin combination.
 
 ## MCreator 2026.3 Items
 
@@ -67,8 +69,8 @@ runtime used by Minecraft 1.20.4.
 - The separate `modid.mixins.refmap.json` configuration was removed. The jar
   manifest and run arguments now reference `modid.mixins.json`, which declares
   `modid.refmap.json`.
-- The generated workspace archive is now `modid-1.0-srg.jar`, matching
-  `export_file` and the renamer classifier.
+- The generated workspace archive is now `modid-1.0.jar`, matching
+  `export_file`; the development jar is `modid-1.0-dev.jar`.
 - The `types["base:*"]` template keys remain replaced by the 2026.3
   `types.base_blocks`, `types.base_blockentities`, `types.base_items`,
   `types.base_entities`, and `types.base_features` keys.
@@ -80,6 +82,9 @@ runtime used by Minecraft 1.20.4.
 
 ## Known Limitations
 
+- The data table's Java 21 output target cannot be used with Forge 49.2.13:
+  its runtime is Java 17 and its bundled Mixin 0.8.5 has no `JAVA_21`
+  compatibility level. The generator targets Java 17 bytecode instead.
 - Client rendering, GUI interaction, particles, models, and blockstate visuals
   require a real-machine client smoke test.
 - Hanging-sign custom properties are limited to `CUSTOM:`; this is documented

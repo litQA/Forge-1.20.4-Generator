@@ -15,7 +15,7 @@ java_models:
 gradle:
   run_client: runClient
   run_server: runServer
-  export_file: "build/libs/modid-1.0-srg.jar"
+  export_file: "build/libs/modid-1.0.jar"
 
 import_formatter:
   duplicates_whitelist:
